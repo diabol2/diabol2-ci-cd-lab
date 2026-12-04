@@ -1,3 +1,4 @@
+
 name: Pipeline
 
 on:
@@ -11,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        id: checkout
 
       - name: HTML Linter
         run: |
@@ -18,10 +20,12 @@ jobs:
           tidy -q -e index.html
 
       - name: Build Docker image
+        id: build
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: docker build -t local-site:test .
 
       - name: Smoke test container
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           docker run -d -p 8080:80 --name smoke local-site:test
           sleep 2
